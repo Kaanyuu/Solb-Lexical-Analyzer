@@ -89,11 +89,36 @@
         <section class="problems-panel">
             <div class="problems-header">
                 <h2>PROBLEMS</h2>
-                <span class="error-count">2 Errors</span>
+
+                <div class="problem-tabs">
+                    <button class="problem-tab active" data-tab="lexer">
+                        Lexer
+                    </button>
+
+                    <button class="problem-tab" data-tab="dfa-trace">
+                        DFA Trace
+                    </button>
+
+                    <button class="problem-tab" data-tab="syntax">
+                        Syntax Analyzer
+                    </button>
+                </div>
+
+                <span class="error-count">0 Errors</span>
             </div>
 
             <div class="problems-content">
-                <!-- Analyzer messages will be displayed here. -->
+                <div class="problem-tab-content active" id="lexer">
+                    <p class="empty-message">No lexical analysis results yet.</p>
+                </div>
+
+                <div class="problem-tab-content" id="dfa-trace">
+                    <p class="empty-message">No DFA trace available yet.</p>
+                </div>
+
+                <div class="problem-tab-content" id="syntax">
+                    <p class="empty-message">No syntax analysis results yet.</p>
+                </div>
             </div>
         </section>
 
@@ -107,5 +132,6 @@
 
     <script src="js/editor.js"></script>
     <script src="js/explorer.js"></script>
+    <script src="js/problem-tabs.js"></script>
 </body>
 </html>
