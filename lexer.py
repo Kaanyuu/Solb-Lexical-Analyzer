@@ -31,7 +31,7 @@ def _add(token_type, words):
 _add("DATA_TYPE",
      "uint uint8 uint16 uint32 uint64 uint128 uint256 "
      "int int8 int16 int32 int64 int128 int256 "
-     "bool boolean address string str bytes asset enum struct "
+     "bool boolean address string str bytes asset enum struct deci "
      "mapping ledger roster")
 
 
@@ -318,15 +318,12 @@ def tokenize(src):
 
             if is_decimal:
                 if j < n and is_word_char(src[j]):
-                    j = word_end(i)
+                    j = word_end(j)
                     error(i, j, "malformed number: a decimal cannot be followed "
                                 "by letters (durations must be whole numbers, "
                                 "e.g. 30s)", "number")
                 else:
-                    error(i, j, "decimals are not allowed as plain numbers; "
-                                "uint/int values must be whole numbers. "
-                                "Decimals are only valid inside asset literals "
-                                "(e.g. 1.5 ETH)", "number")
+                    emit("DECIMAL_LITERAL", i, j, "number")
                 i = j
             elif j < n and is_word_char(src[j]):
                 j = word_end(i)
@@ -383,6 +380,16 @@ def tokenize(src):
         if three in OPS3:
             emit(OPS3[three], i, i + 3, "op")
             i += 3
+        elif two in OPS2 and i + 2 < n and src[i + 2] == two[1]:
+            # A 2-char operator followed by a repeat of its last character
+            # (===, !==, +++, ---, &&&, |||, ***, ...). Read the whole run as
+            # ONE lexeme instead of splitting it into '==' and '='.
+            j = i + 3
+            while j < n and src[j] == two[1]:
+                j += 1
+            error(i, j, f"invalid operator '{src[i:j]}' "
+                        f"(no such operator in Solb)", "op")
+            i = j
         elif two in OPS2:
             emit(OPS2[two], i, i + 2, "op")
             i += 2
@@ -562,9 +569,16 @@ def build_symbol_table(tokens):
     return list(seen)
 
 
-def render_symbol_table(tokens):
-    # Every occurrence is listed, in source order.
-    rows = [(t.lexeme, t.type) for t in tokens]
+INVALID_TOKEN = "INVALID_TOKEN"
+
+
+def render_symbol_table(tokens, errors):
+    # Every occurrence is listed, in source order. Lexical errors stay in the
+    # table too, labelled INVALID_TOKEN, at the position where they occurred.
+    entries = [(t.line, t.col, t.lexeme, t.type) for t in tokens]
+    entries += [(e.line, e.col, e.lexeme, INVALID_TOKEN) for e in errors]
+    entries.sort(key=lambda e: (e[0], e[1]))
+    rows = [(lex, tok) for _, _, lex, tok in entries]
     width = max([len("Lexeme")] + [len(lex) for lex, _ in rows])
     out = [f"{'Lexeme':<{width}} | Token",
            f"{'-' * width}-+-{'-' * 18}"]
@@ -590,7 +604,7 @@ def main():
         src = f.read()
 
     tokens, errors, segs, lc = tokenize(src)
-    table, unique = render_symbol_table(tokens)
+    table, unique = render_symbol_table(tokens, errors)
 
     # Terminal: symbol table + errors.
     print("\n".join(table))
@@ -610,7 +624,7 @@ def main():
     with open(args.output, "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
 
-    print(f"\n{len(tokens)} token(s), {len(errors)} error(s).")
+    print(f"\n{len(tokens)} valid token(s), {len(errors)} invalid token(s).")
     if errors:
         print(f"Lexical analysis completed with {len(errors)} error(s). "
               f"See {args.output}.", file=sys.stderr)
