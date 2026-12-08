@@ -412,7 +412,14 @@ body {
 .problems-header {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    gap: 20px;
+    padding: 8px 12px;
+    background: #f0f1f5;
+}
+
+.problems-header h2 {
+    margin: 0;
+    white-space: nowrap;
 }
 
 .error-count {
@@ -460,4 +467,55 @@ body {
     .editor-badge {
         display: none;
     }
+}
+
+/* ========================================
+   PROBLEMS PANEL TABS
+======================================== */
+
+.problem-tabs {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex: 1;
+}
+
+.problem-tab {
+    padding: 8px 4px;
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    color: #666;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.problem-tab:hover {
+    color: #222;
+}
+
+.problem-tab.active {
+    color: #111;
+    border-bottom-color: #14B8A6;
+}
+
+.problems-content {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 12px;
+}
+
+.problem-tab-content {
+    display: none;
+}
+
+.problem-tab-content.active {
+    display: block;
+}
+
+.empty-message {
+    color: #777;
+    font-size: 12px;
+    margin: 4px 0;
 }
