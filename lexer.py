@@ -70,7 +70,7 @@ OPS3 = {}
 
 OPS2 = {
     "+=": "ASSIGN_ADD", "-=": "ASSIGN_SUB", "*=": "ASSIGN_MUL", "/=": "ASSIGN_DIV",
-    "%=": "ASSIGN_MOD", "~=": "ASSIGN_XOR", "&=": "ASSIGN_AND", "|=": "ASSIGN_OR",
+    "%=": "ASSIGN_MOD", "~=": "ASSIGN_NOT", "&=": "ASSIGN_AND", "|=": "ASSIGN_OR",
     "^=": "ASSIGN_XOR",
     "**": "ARITH_EXPO",
     "++": "UNARY_INC", "--": "UNARY_DEC",
@@ -207,6 +207,9 @@ def tokenize(src):
     def error(start, end, message, kind, trace_end=None):
         ln, col = lc(start)
         errors.append(LexError(src[start:end], ln, col, message))
+        # Invalid text is also kept in the token stream (and symbol table) so
+        # the parser knows where it sits and can skip it without a second error.
+        tokens.append(Token("INVALID", src[start:end], ln, col))
         segs.append((kind, start, trace_end or end, None, message))
 
     def is_word_char(ch):
