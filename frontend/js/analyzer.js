@@ -84,7 +84,6 @@ const TOKEN_CLASS = {
   BOOL_LITERAL: "tk-literal",
   INTEGER: "tk-number",
   DECIMAL: "tk-number",
-  DECIMAL_LITERAL: "tk-number",
   HEX_LITERAL: "tk-number",
   DURATION: "tk-number",
   ASSET_LITERAL: "tk-number",
