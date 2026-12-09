@@ -20,7 +20,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 from lexer import build_trace
-from parser import analyze
+from parser import analyze, token_category
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 MAX_BODY = 2 * 1024 * 1024          # refuse sources bigger than 2 MB
@@ -41,7 +41,8 @@ def analyze_source(src):
     result = analyze(src)
 
     tokens = [{"line": t.line, "col": t.col, "length": len(t.lexeme),
-               "type": t.type, "lexeme": t.lexeme} for t in result.tokens]
+               "type": t.type, "category": token_category(t),
+               "lexeme": t.lexeme} for t in result.tokens]
 
     comments = []
     for kind, start, end, _tok_type, msg in result.segs:

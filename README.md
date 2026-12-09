@@ -50,8 +50,7 @@ on success and `1` if any lexical errors were found.
 
 ### Symbol table
 
-Every token is listed in source order, one row per occurrence (repeats are not
-merged):
+Every token is listed in source order, one row per occurrence:
 
 ```
 Lexeme    | Token

@@ -1,15 +1,15 @@
 // Invalid tokens demonstration
 contract Bad {
-    uint _hidden = 5;
-    uint price = 1.5;
-    uint count = 12abc;
-    uint big = 0xZZ;
-    string s = "never closed;
-    uint a = 5 @ 3;
-    uint b = 4 # 2;
-    uint c = $money;
-    char q = 'x';
-    uint ok = 10;
-    deci operator === 10.23;
+    uint public _hidden = 5;
+    uint public price = 1.5x;
+    uint public same = 1 === 1;
+    uint public count = 12abc;
+    uint public big = 0xZZ;
+    string public s = "never closed;
+    uint public a = 5 @ 3;
+    uint public b = 4 # 2;
+    uint public c = $money;
+    string public q = 'mismatched";
+    uint public ok = 10;
 }
 /* this comment never ends

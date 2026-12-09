@@ -22,6 +22,7 @@ contract TradingDesk {
     mapping(uint => Offer) internal offers;
     uint public nextId;
     asset public serviceFee = 0.05 USDC;
+    deci public feeRate = 0.025;
     bool public open = true;
 
     event OfferCreated(uint indexed id, address indexed seller, uint64 deadline);
@@ -79,6 +80,9 @@ contract TradingDesk {
         members.add(seller);
         bool known = balance.has(seller);
         uint x = (o.amount ** 2) % 7;
+        deci rate = 1.5;
+        x <<= 1;
+        uint y = x >> 2 & 255;
         require(msg.value > 0, "Deposit required: \\"escrow\\"");
         emit OfferCreated(id, seller, 30);
         revert NoSuchTrade(id);
@@ -142,7 +146,8 @@ contract Broken {
   "program_invalid.solb": `// Invalid tokens demonstration
 contract Bad {
     uint public _hidden = 5;
-    uint public price = 1.5;
+    uint public price = 1.5x;
+    uint public same = 1 === 1;
     uint public count = 12abc;
     uint public big = 0xZZ;
     string public s = "never closed;

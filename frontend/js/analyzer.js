@@ -84,6 +84,7 @@ const TOKEN_CLASS = {
   BOOL_LITERAL: "tk-literal",
   INTEGER: "tk-number",
   DECIMAL: "tk-number",
+  DECIMAL_LITERAL: "tk-number",
   HEX_LITERAL: "tk-number",
   DURATION: "tk-number",
   ASSET_LITERAL: "tk-number",
@@ -116,7 +117,7 @@ function renderHighlights() {
   });
 
   analysis.tokens.forEach((t) => {
-    const cls = TOKEN_CLASS[t.type];
+    const cls = TOKEN_CLASS[t.category || t.type];
     if (cls) fillRange(classes, toOffset(starts, t.line, t.col), t.length, cls);
   });
 
@@ -186,7 +187,7 @@ function problemListHtml(title, problems) {
     .map(
       (p) => `
         <li class="problem-item jump" data-line="${p.line}" data-col="${p.col}" data-len="${p.length}">
-            <span class="problem-loc">${p.line}:${p.col}</span>
+            <span class="problem-loc">Line: ${p.line}: Col: ${p.col}</span>
             <span class="problem-msg">${esc(p.message)}</span>
         </li>`,
     )
@@ -205,7 +206,7 @@ function renderLexer(data) {
         <tr class="jump${t.type === "INVALID" ? " invalid-row" : ""}"
             data-line="${t.line}" data-col="${t.col}" data-len="${t.length}">
             <td>${esc(t.lexeme)}</td>
-            <td>${esc(t.type)}</td>
+            <td>${esc(t.type === "INVALID" ? "INVALID_TOKEN" : t.type)}</td>
         </tr>`,
     )
     .join("");

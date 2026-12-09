@@ -97,14 +97,15 @@ BIN_LEVELS = [  # loosest to tightest, as in the grammar's expression section
     {"BIT_OR"},
     {"BIT_XOR"},
     {"BIT_AND"},
+    {"BIT_SHL", "BIT_SHR"},
     {"ARITH_ADD", "ARITH_SUB"},
     {"ARITH_MUL", "ARITH_DIV", "ARITH_MOD"},
 ]
 PREFIX_OPS = {"ARITH_SUB", "LOGIC_NOT", "BIT_NOT", "UNARY_INC", "UNARY_DEC"}
 ASSIGN_OPS = {"ASSIGN_OP", "ASSIGN_ADD", "ASSIGN_SUB", "ASSIGN_MUL",
-              "ASSIGN_DIV", "ASSIGN_MOD", "ASSIGN_NOT", "ASSIGN_AND",
-              "ASSIGN_OR", "ASSIGN_XOR"}
-LITERALS = {"INTEGER": "Integer", "DECIMAL": "Decimal",
+              "ASSIGN_DIV", "ASSIGN_MOD", "ASSIGN_AND", "ASSIGN_OR",
+              "ASSIGN_XOR", "ASSIGN_SHL", "ASSIGN_SHR"}
+LITERALS = {"INTEGER": "Integer", "DECIMAL_LITERAL": "Decimal",
             "ASSET_LITERAL": "AssetLiteral", "HEX_LITERAL": "HexLiteral",
             "STRING_LITERAL": "String", "BOOL_LITERAL": "Bool"}
 MEMBER_STARTS = {"struct", "enum", "event", "error", "construct",
@@ -112,6 +113,47 @@ MEMBER_STARTS = {"struct", "enum", "event", "error", "construct",
 STMT_STARTS = {"if", "for", "while", "return", "emit", "revert", "require",
                "accept", "cancel", "offer", "swap", "order"}
 TRADE_STARTS = {"offer", "swap", "order"}
+
+
+# Reserved words, grouped the way the grammar uses them. The parser recognises
+# reserved words by their spelling, so it keeps working even if the lexer's
+# token names for keywords change (e.g. DATA_TYPE -> TYPE_UINT).
+KEYWORD_GROUPS = {
+    "DATA_TYPE": "uint uint8 uint16 uint32 uint64 uint128 uint256 "
+                 "int int8 int16 int32 int64 int128 int256 "
+                 "bool boolean address string str bytes asset enum struct "
+                 "mapping ledger roster deci",
+    "KEYWORD": "contract constructor construct def define if else for while "
+               "return import new event error emit require void copy revert "
+               "indexed",
+    "ACCESS_SPECIFIER": "external internal private public",
+    "MUTABILITY": "pure view payable",
+    "DATA_LOCATION": "storage memory calldata",
+    "TRADINGFUNC": "offer accept order swap batch refund timeout cancel",
+    "ASSET_BINDER": "erc20",
+    "CONTEXT_KEYWORD": "partial buy gascontext bytecodecontext",
+    "GLOBAL": "msg block sender value",
+    "BOOL_LITERAL": "true false",
+}
+KEYWORD_CATEGORY = {w: cat for cat, words in KEYWORD_GROUPS.items()
+                    for w in words.split()}
+POSITIONAL = {"partial", "buy"}     # the lexer decides if these are keywords
+LITERAL_TYPES = {"INVALID", "EOF", "INTEGER", "DECIMAL_LITERAL", "ASSET_LITERAL",
+                 "HEX_LITERAL", "STRING_LITERAL", "DURATION"}
+
+
+def token_category(tok):
+    """The grammar category of a token (what the parser and the IDE colours
+    use). Reserved words are classified by spelling; everything else keeps the
+    lexer's own token type."""
+    if tok.type in LITERAL_TYPES:
+        return tok.type
+    category = KEYWORD_CATEGORY.get(tok.lexeme)
+    if category is None:
+        return tok.type
+    if tok.lexeme in POSITIONAL and tok.type == "IDENTIFIER":
+        return "IDENTIFIER"         # not in keyword position: a plain name
+    return category
 
 
 def describe(tok):
@@ -133,7 +175,7 @@ class Parser:
             if t.type == "INVALID":
                 pending = True
                 continue
-            self.toks.append(t)
+            self.toks.append(Token(token_category(t), t.lexeme, t.line, t.col))
             self.gap.append(pending)
             pending = False
         self.toks.append(eof)
