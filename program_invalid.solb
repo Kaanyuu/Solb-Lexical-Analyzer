@@ -10,5 +10,6 @@ contract Bad {
     uint c = $money;
     char q = 'x';
     uint ok = 10;
+    deci operator === 10.23;
 }
 /* this comment never ends

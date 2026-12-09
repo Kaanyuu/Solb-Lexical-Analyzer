@@ -7,7 +7,7 @@ Usage:
 
 Prints the symbol table (Lexeme | Token) and any lexical errors to the terminal.
 Saves the symbol table and the character-by-character DFA transitions to
-symbol_table.txt. Exits with status 1 if any lexical errors were found.
+"SYMBOL TABLE.txt" (or the -o path). Exits with status 1 if any lexical errors were found.
 """
 
 import argparse
@@ -32,6 +32,8 @@ def _add(category, prefix, words):
 
 
 _add("DATA_TYPE", "DT",
+     "uint uint8 uint16 uint32 uint64 uint128 uint256 "
+     "int int8 int16 int32 int64 int128 int256 "
      "bool boolean address string str bytes asset enum struct deci "
      "mapping ledger roster")
 
@@ -67,14 +69,15 @@ _add("BOOL_LITERAL", "BL",
      "true false")
 
 # Longest match first: 3-char, then 2-char, then 1-char operators.
-OPS3 = {}
+OPS3 = {"<<=": "ASSIGN_SHL", ">>=": "ASSIGN_SHR"}
 
 OPS2 = {
     "+=": "ASSIGN_ADD", "-=": "ASSIGN_SUB", "*=": "ASSIGN_MUL", "/=": "ASSIGN_DIV",
-    "%=": "ASSIGN_MOD", "~=": "ASSIGN_NOT", "&=": "ASSIGN_AND", "|=": "ASSIGN_OR",
+    "%=": "ASSIGN_MOD", "&=": "ASSIGN_AND", "|=": "ASSIGN_OR",
     "^=": "ASSIGN_XOR",
     "**": "ARITH_EXPO",
     "++": "UNARY_INC", "--": "UNARY_DEC",
+    "<<": "BIT_SHL", ">>": "BIT_SHR",
     "&&": "LOGIC_AND", "||": "LOGIC_OR",
     "==": "REL_EQUAL", "!=": "REL_NOT_EQUAL",
     "<=": "REL_LESS_EQUAL", ">=": "REL_GREATER_EQUAL",
@@ -180,7 +183,7 @@ def _is_partial_position(tokens):
         elif lx == "(":
             if depth == 0:
                 return (k > 0 and tokens[k - 1].lexeme == "accept"
-                        and tokens[k - 1].type == "TRADINGFUNC"
+                        and tokens[k - 1].type == KEYWORDS["accept"]
                         and commas == 1)
             depth -= 1
         elif lx == "," and depth == 0:
@@ -260,10 +263,10 @@ def tokenize(src):
             if word in CONTEXTUAL:
                 if word == "buy":
                     valid = bool(tokens) and tokens[-1].lexeme == "order" \
-                        and tokens[-1].type == "TRADINGFUNC"
+                        and tokens[-1].type == KEYWORDS["order"]
                 else:  # partial
                     valid = _is_partial_position(tokens)
-                tok_type = "CONTEXT_KEYWORD" if valid else "IDENTIFIER"
+                tok_type = KEYWORDS[word] if valid else "IDENTIFIER"
             emit(tok_type, i, j, "word")
             i = j
             continue
@@ -338,8 +341,8 @@ def tokenize(src):
                 i = j
             continue
 
-        # ---- string literal ('...' or "...") ----------------------------
-        if c == '"' or c == "'":
+        # ---- string literal ("...") -------------------------------------
+        if c == '"':
             quote = c
             allowed = STRING_BASE - {quote, "\\"}
             j = i + 1
@@ -446,7 +449,7 @@ def _num_step(state, ch, prefix):
 
 def _str_step(state, ch, prefix):
     q = prefix[0] if prefix else ch
-    if state == START and ch in ('"', "'"):
+    if state == START and ch == '"':
         return STR
     if state == STR:
         if ch == "\\":
@@ -507,7 +510,7 @@ def _char_class(ch):
         return "SPACE"
     if ch in "\r\n":
         return "NEWLINE"
-    if ch in "\"'":
+    if ch == '"':
         return "QUOTE"
     if ch == "\\":
         return "BACKSLASH"
@@ -515,6 +518,8 @@ def _char_class(ch):
         return "DELIMITER"
     if ch in OPS1:
         return "OPERATOR"
+    if ch in SCHAR:   # ' and ? belong to the character set but start no token
+        return "SCHAR"
     return "INVALID"
 
 
@@ -579,8 +584,10 @@ INVALID_TOKEN = "INVALID_TOKEN"
 def render_symbol_table(tokens, errors):
     # Every occurrence is listed, in source order. Lexical errors stay in the
     # table too, labelled INVALID_TOKEN, at the position where they occurred.
-    entries = [(t.line, t.col, t.lexeme, t.type) for t in tokens]
-    entries += [(e.line, e.col, e.lexeme, INVALID_TOKEN) for e in errors]
+    # (Invalid text is already in the token stream with type INVALID.)
+    entries = [(t.line, t.col, t.lexeme,
+                INVALID_TOKEN if t.type == "INVALID" else t.type)
+               for t in tokens]
     entries.sort(key=lambda e: (e[0], e[1]))
     rows = [(lex, tok) for _, _, lex, tok in entries]
     width = max([len("Lexeme")] + [len(lex) for lex, _ in rows])
@@ -628,7 +635,8 @@ def main():
     with open(args.output, "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
 
-    print(f"\n{len(tokens)} valid token(s), {len(errors)} invalid token(s).")
+    valid = sum(1 for t in tokens if t.type != "INVALID")
+    print(f"\n{valid} valid token(s), {len(errors)} invalid token(s).")
     if errors:
         print(f"Lexical analysis completed with {len(errors)} error(s). "
               f"See {args.output}.", file=sys.stderr)
