@@ -1,6 +1,6 @@
 // Invalid tokens demonstration
 contract Bad {
-    uint public _hidden = 5;
+    uint public hidden = 5
     uint public price = 1.5x;
     uint public same = 1 === 1;
     uint public count = 12abc;

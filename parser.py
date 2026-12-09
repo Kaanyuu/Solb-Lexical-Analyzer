@@ -38,7 +38,7 @@ class Diagnostic:
 
 
 class Node:
-    """A parse-tree node: a label, optional text, and child nodes."""
+    # a parse-tree node: a label, optional text, and child nodes.
 
     def __init__(self, label, text=None, children=None, tok=None):
         self.label = label
@@ -50,9 +50,8 @@ class Node:
     def __str__(self):
         return self.label if self.text is None else f"{self.label}: {self.text}"
 
-
 def render_tree(node):
-    """ASCII drawing of the tree (ASCII only so any terminal can print it)."""
+    # ASCII drawing of the tree (ASCII only so any terminal can print it).
     lines = [str(node)]
 
     def walk(n, prefix):
@@ -78,7 +77,7 @@ class ParseResult:
 
 
 class ParseError(Exception):
-    """Raised after a syntax error has been recorded; used for recovery."""
+    # Raised after a syntax error has been recorded; used for recovery.
 
     def __init__(self, message):
         super().__init__(message)
@@ -143,9 +142,9 @@ LITERAL_TYPES = {"INVALID", "EOF", "INTEGER", "DECIMAL_LITERAL", "ASSET_LITERAL"
 
 
 def token_category(tok):
-    """The grammar category of a token (what the parser and the IDE colours
-    use). Reserved words are classified by spelling; everything else keeps the
-    lexer's own token type."""
+    # The grammar category of a token (what the parser and the IDE colours
+    # use). Reserved words are classified by spelling; everything else keeps the
+    # lexer's own token type.
     if tok.type in LITERAL_TYPES:
         return tok.type
     category = KEYWORD_CATEGORY.get(tok.lexeme)
@@ -235,7 +234,7 @@ class Parser:
         self.fail(f"expected {what}")
 
     def expect_word(self, word):
-        """An identifier with a specific spelling, e.g. amount / price."""
+        # An identifier with a specific spelling, e.g. amount / price.
         if self.cur.type == "IDENTIFIER" and self.cur.lexeme == word:
             return self.advance()
         self.fail(f"expected '{word}'")
@@ -972,7 +971,7 @@ class Parser:
 # --------------------------------------------------------------------------
 
 def analyze(src):
-    """Run the lexer and the parser. Returns a ParseResult."""
+    # Run the lexer and the parser. Returns a ParseResult.
     tokens, lex_errors, _segs, lc = tokenize(src)
     line, col = lc(len(src))
     parser = Parser(tokens, Token("EOF", "", line, col))
