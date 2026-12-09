@@ -1,80 +1,88 @@
-//Create Trade
-    def uint256 createEscrowTrade(address seller, address buyer, uint256 ethAmt, uint256 usdcPrice) public payable {
-        if (msg.sender != seller) {
-            revert Unauthorized();
+import "TokenLib";
+
+contract TradingDesk {
+    asset USDC = erc20(0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48, 6);
+
+    struct Offer {
+        address seller;
+        address buyer;
+        uint amount;
+    }
+    enum Status { None, Open, Accepted, Cancelled }
+
+    ledger(address => uint) private balance;
+    roster(address, 10000) private members;
+    mapping(uint => Offer) internal offers;
+    uint public nextId;
+    asset public serviceFee = 0.05 USDC;
+    bool public open = true;
+
+    event OfferCreated(uint indexed id, address indexed seller, uint64 deadline);
+    error NoSuchTrade(uint id);
+
+    /* Constructor runs once
+       when the contract is deployed */
+    construct(uint start) {
+        nextId = start;
+    }
+
+    def uint calculateTotal(uint amount, uint quantity) public pure {
+        uint total = 0;
+        for (uint i = 0; i < quantity; i++) {
+            total += amount;
         }
-
-        uint256 offerId = offer(buyer, seller, ETH, ethAmt, USDC, usdcPrice, timeout(2d));
-
-        refund {
-            seller.transfer(100 wei);
-        }
-
-        return offerId;
+        return total;
     }
 
-	//Swap confirmation
-    def uint256 proposeInstantSwap(address seller, address buyer) public {
-        uint256 swapId = swap(buyer, seller, ETH, 5, USDC, 15000, timeout(12h));
-        return swapId;
-    }
-
-	//Finalize Swap
-    def void finalizeSwap(uint256 swapId) public {
-        accept(swapId);
-    }
-
-	//Order Function
-    def uint256 postBuyOrder(uint256 amountETH, uint256 priceUSDC) public {
-        uint256 orderId = order buy ETH {
-            amount: amountETH;
-            price: priceUSDC;
-            expired: timeout(7d);
-        };
-
-        return orderId;
-    }
-
-	//Partial Order
-    def void fillOrderPartially(uint256 orderId, uint256 fillAmount) public {
-        accept(orderId, partial, ETH, fillAmount);
-    }
-
-	//Full Order
-    def void fillOrderCompletely(uint256 orderId) public {
-        accept(orderId);
-    }
-
-	//Cancel trade
-    def void cancelActiveTrade(uint256 tradeId) public {
-        cancel(tradeId);
-    }
-
-
-	//Batch Function
-    def void executeAtomicArbitrage(uint256 offerA, uint256 offerB, uint256 swapC) public {
-        batch settlement {
-            timeout(45s);
-            accept(offerA);
-            accept(offerB);
-            accept(swapC);
+    def uint checkTrade(uint amount) public pure {
+        if (amount >= 1000) {
+            return amount - 100;
+        } else if (amount >= 500) {
+            return amount - 50;
+        } else {
+            return amount;
         }
     }
 
-	//Claim Refund
-    def void claimFailedTradeRefund() public {
-        accept(refund);
+    def bool verifyTrade(uint funds, uint amount) public pure {
+        if (funds >= amount && amount > 0) return true;
+        else return false;
     }
 
-	//Check Existing
-    def bool checkVaultExistence(address trader) public view {
-        if (userVaults.has(trader)) {
-            return true;
+    def void trade(address buyer, address seller) external payable {
+        uint id = offer(buyer, seller, ETH, 2, USDC, 6000, timeout(1d));
+        accept(id);
+        cancel(id);
+
+        uint oid = order buy ETH {
+            amount: 2;
+            price: 2261 USDC;
+            expiry: timeout(7d);
         }
-        return false;
+        accept(oid, partial, ETH, 1);
+
+        uint sid = swap(buyer, seller, DAI, 6000, USDC, 6000);
+        accept(sid);
+        accept(refund, USDC);
+
+        Offer storage o = offers[id];
+        Offer snap = copy offers[id];
+        snap = copy offers[id];
+        o.amount += 5;
+        members.add(seller);
+        bool known = balance.has(seller);
+        uint x = (o.amount ** 2) % 7;
+        require(msg.value > 0, "Deposit required: \"escrow\"");
+        emit OfferCreated(id, seller, 30);
+        revert NoSuchTrade(id);
     }
 
-	//Get Page
-    def void getTraderPage(uint256 cursor) public view {
-        registeredTraders.page(cursor, 50);
+    batch acceptOffers(uint idA, uint idB) {
+        accept(idA);
+        accept(idB);
     }
+
+    refund {
+        msg.sender.credit(100 USDC);
+    }
+}
