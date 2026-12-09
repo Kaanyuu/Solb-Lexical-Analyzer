@@ -34,11 +34,11 @@ def _add(category, prefix, words):
 _add("DATA_TYPE", "DT",
      "uint uint8 uint16 uint32 uint64 uint128 uint256 "
      "int int8 int16 int32 int64 int128 int256 "
-     "bool boolean address string str bytes asset enum struct deci "
+     "bool address string bytes asset enum struct deci "
      "mapping ledger roster")
 
 _add("KEYWORD", "KW",
-     "contract constructor construct def define if else for while return "
+     "contract constructor def if else for while return "
      "import new event error emit require void copy revert indexed")
 
 _add("ACCESS_SPECIFIER", "AS",
@@ -49,6 +49,14 @@ _add("MUTABILITY", "MUT",
 
 _add("DATA_LOCATION", "LOC",
      "storage memory calldata")
+
+# Noise words (paper Section 6): the long form is the same token as the
+# shorthand, so define == def, boolean == bool, construct == constructor and
+# str == string. The lexeme column still shows what was actually written.
+NOISE_WORDS = {"define": "def", "boolean": "bool",
+               "construct": "constructor", "str": "string"}
+for _long, _short in NOISE_WORDS.items():
+    KEYWORDS[_long] = KEYWORDS[_short]
 
 _add("TRADINGFUNC", "TF",
      "offer accept order swap batch refund timeout cancel")
@@ -101,9 +109,12 @@ ALPHA = set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ")
 DIGITS = set("0123456789")
 HEXDIGITS = DIGITS | set("abcdefABCDEF")
 UPPER = set("ABCDEFGHIJKLMNOPQRSTUVWXYZ")
-SCHAR = set("+-=*/%|~^_;:.,[]{}()!\"'<>&\\? ")
-STRING_BASE = ALPHA | DIGITS | SCHAR | {"?"}
-WHITESPACE = set(" \t\r\n\f\v")
+LOWER = set("abcdefghijklmnopqrstuvwxyz")
+# space, tab, CR, LF included
+SCHAR = set("+-=*/%|~^_;:.,[]{}()!\"'<>&\\ \t\r\n")
+STRING_BASE = ALPHA | DIGITS | (
+    SCHAR - {"\r", "\n"})  # a string cannot span lines
+WHITESPACE = set(" \t\r\n")
 
 
 @dataclass
@@ -341,8 +352,8 @@ def tokenize(src):
                 i = j
             continue
 
-        # ---- string literal ("...") -------------------------------------
-        if c == '"':
+        # ---- string literal ("..." or '...') ----------------------------
+        if c in "\"'":
             quote = c
             allowed = STRING_BASE - {quote, "\\"}
             j = i + 1
@@ -449,7 +460,7 @@ def _num_step(state, ch, prefix):
 
 def _str_step(state, ch, prefix):
     q = prefix[0] if prefix else ch
-    if state == START and ch == '"':
+    if state == START and ch in ('"', "'"):
         return STR
     if state == STR:
         if ch == "\\":
@@ -500,26 +511,15 @@ def _step(kind, state, ch, prefix):
 
 
 def _char_class(ch):
-    if ch in ALPHA:
-        return "ALPHA"
+    """Class names follow the paper's character set (Section 1)."""
+    if ch in UPPER:
+        return "Upper"
+    if ch in LOWER:
+        return "Lower"
     if ch in DIGITS:
-        return "DIGIT"
-    if ch == "_":
-        return "UNDERSCORE"
-    if ch in " \t":
-        return "SPACE"
-    if ch in "\r\n":
-        return "NEWLINE"
-    if ch == '"':
-        return "QUOTE"
-    if ch == "\\":
-        return "BACKSLASH"
-    if ch in ";,.:(){}[]":
-        return "DELIMITER"
-    if ch in OPS1:
-        return "OPERATOR"
-    if ch in SCHAR:   # ' and ? belong to the character set but start no token
-        return "SCHAR"
+        return "Digits"
+    if ch in SCHAR:
+        return "SChar"
     return "INVALID"
 
 
@@ -536,13 +536,10 @@ def build_trace(src, segs, lc):
         for idx in range(start, end):
             ch = src[idx]
             nxt = _step(kind, state, ch, src[start:idx])
-            if kind == "comment" and idx - start < 2 and nxt != ERR:
-                cls = "COMMENT_MARKER"
-            elif kind == "comment" and nxt != ERR:
-                cls = "COMMENT"
+            if kind == "comment" and idx - start >= 2 and nxt != ERR:
+                cls = "Char"      # comment body: the machine's Char loop
             else:
-                cls = "SCHAR" if (kind == "string" and ch ==
-                                  "?") else _char_class(ch)
+                cls = _char_class(ch)
             ln, col = lc(idx)
             shown = _show(ch)
             out.append(f"SCAN | Line {ln}, Column {col} | Character: "
