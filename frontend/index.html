@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Solb IDE</title>
     <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/analysis.css">
 </head>
 <body>
     <div class="ide-container">
@@ -58,7 +59,8 @@
 
                     <div class="editor-header-actions">
                         <span class="editor-badge">Editor</span>
-                        <button class="analyze-button" type="button">
+                        <button class="analyze-button" id="analyzeButton" type="button"
+                                title="Ctrl+Enter">
                             Analyze Code
                         </button>
                     </div>
@@ -104,7 +106,7 @@
                     </button>
                 </div>
 
-                <span class="error-count">0 Errors</span>
+                <span class="error-count" id="errorCount">0 Errors</span>
             </div>
 
             <div class="problems-content">
@@ -124,14 +126,16 @@
 
         <!-- Status bar -->
         <footer class="status-bar">
-            <span>Ready</span>
+            <span id="statusText">Ready</span>
             <span id="cursorPosition">Ln 1, Col 1 · UTF-8</span>
         </footer>
 
     </div>
 
     <script src="js/editor.js"></script>
+    <script src="js/starter-files.js"></script>
     <script src="js/explorer.js"></script>
     <script src="js/problem-tabs.js"></script>
+    <script src="js/analyzer.js"></script>
 </body>
 </html>

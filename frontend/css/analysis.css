@@ -1,0 +1,297 @@
+/* ========================================
+   ANALYSIS STYLES
+   Loaded after style.css. Adds the analysis results, the editor colours and
+   a few layout overrides (marked "override").
+======================================== */
+
+/* ---- layout overrides: taller problems panel so results are readable ---- */
+.ide-container {
+    grid-template-rows: 55px minmax(0, 1fr) 260px 32px;      /* override (was 125px) */
+}
+
+.problems-panel {                                            /* override */
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 0 11px;
+}
+
+.problems-header {
+    flex-shrink: 0;
+    padding: 6px 12px;
+}
+
+.problems-content {                                          /* override */
+    margin-top: 0;
+    padding: 4px 12px 10px;
+}
+
+.error-count.ok {
+    background: #d1fae5;
+    color: #047857;
+}
+
+.error-text,
+.bad-text {
+    color: #b91c1c;
+}
+
+.ok-text {
+    color: #047857;
+}
+
+
+/* ========================================
+   EDITOR OVERLAY
+   A coloured <pre> sits behind the transparent textarea. Both must use exactly
+   the same font, padding, line height and tab size.
+======================================== */
+
+.code-area {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    background: #f8fafc;
+}
+
+.highlight-layer,
+.code-area .code-input {
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 15px;
+    font-weight: 400;
+    line-height: 28px;
+    letter-spacing: 0;
+    tab-size: 4;
+    white-space: pre;
+    word-wrap: normal;
+    overflow-wrap: normal;
+    font-variant-ligatures: none;
+}
+
+.highlight-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    margin: 0;
+    padding: 12px 16px 24px 16px;      /* extra bottom space: matches scrollbar */
+    overflow: hidden;
+    border: 0;
+    color: #334155;
+    pointer-events: none;
+}
+
+.code-area .code-input {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    width: 100%;
+    height: 100%;
+    background: transparent;
+    color: transparent;
+    caret-color: #1e293b;
+}
+
+.code-area .code-input::selection {
+    background: rgba(147, 197, 253, 0.55);
+    color: transparent;
+}
+
+/* syntax colours (colour only, so letters never change width) */
+.tk-keyword { color: #7c3aed; }
+.tk-type    { color: #0f766e; }
+.tk-trade   { color: #c2410c; }
+.tk-literal { color: #b45309; }
+.tk-number  { color: #15803d; }
+.tk-string  { color: #a16207; }
+.tk-comment { color: #94a3b8; }
+
+.tk-error {
+    text-decoration: underline wavy #dc2626;
+    text-decoration-thickness: 1.5px;
+    text-decoration-skip-ink: none;
+    text-underline-offset: 4px;
+}
+
+
+/* ========================================
+   RESULT PANELS
+======================================== */
+
+.result-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 8px 0 6px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #334155;
+}
+
+.hint {
+    margin-left: auto;
+    font-weight: 400;
+    color: #94a3b8;
+}
+
+.mini-button {
+    padding: 2px 8px;
+    border: 1px solid #d1d5db;
+    border-radius: 5px;
+    background: #fff;
+    color: #475569;
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.mini-button:hover {
+    background: #e8f0fe;
+}
+
+/* problem lists (lexical and syntax errors) */
+.problem-list {
+    margin: 0 0 8px;
+    padding: 0;
+    list-style: none;
+}
+
+.problem-item {
+    display: flex;
+    gap: 12px;
+    padding: 4px 8px;
+    border-left: 3px solid #dc2626;
+    border-radius: 3px;
+    background: #fef2f2;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 12px;
+}
+
+.problem-item + .problem-item {
+    margin-top: 3px;
+}
+
+.problem-loc {
+    flex-shrink: 0;
+    min-width: 52px;
+    color: #64748b;
+}
+
+.problem-msg {
+    color: #991b1b;
+}
+
+.jump {
+    cursor: pointer;
+}
+
+.jump:hover {
+    background: #e2e8f0;
+}
+
+.problem-item.jump:hover {
+    background: #fee2e2;
+}
+
+/* symbol table */
+.symbol-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 12px;
+}
+
+.symbol-table th {
+    position: sticky;
+    top: 0;
+    padding: 5px 10px;
+    border-bottom: 1px solid #cbd5e1;
+    background: #f0f1f5;
+    text-align: left;
+    font-family: Arial, Helvetica, sans-serif;
+    color: #334155;
+}
+
+.symbol-table td {
+    padding: 3px 10px;
+    border-bottom: 1px solid #e5e7eb;
+    white-space: pre;
+}
+
+.symbol-table td:first-child {
+    width: 45%;
+}
+
+.symbol-table .invalid-row td {
+    background: #fef2f2;
+    color: #b91c1c;
+}
+
+/* DFA trace */
+.trace-text {
+    margin: 0;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 12px;
+    line-height: 1.55;
+    color: #475569;
+    white-space: pre;
+}
+
+.trace-accept {
+    color: #047857;
+    font-weight: 700;
+}
+
+.trace-reject {
+    color: #b91c1c;
+    font-weight: 700;
+}
+
+/* parse tree */
+.parse-tree {
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.parse-tree details {
+    margin-left: 16px;
+}
+
+.parse-tree > details,
+.parse-tree > .tree-leaf {
+    margin-left: 0;
+}
+
+.parse-tree summary,
+.tree-leaf {
+    padding: 0 4px;
+    border-radius: 3px;
+    cursor: default;
+}
+
+.tree-leaf {
+    margin-left: 16px;
+}
+
+.parse-tree summary:hover,
+.tree-leaf:hover {
+    background: #e2e8f0;
+}
+
+.node-label {
+    color: #1d4ed8;
+    font-weight: 700;
+}
+
+.node-text {
+    margin-left: 8px;
+    color: #475569;
+}
+
+.node-text::before {
+    content: "";
+}
+
+.node-error {
+    color: #dc2626;
+}

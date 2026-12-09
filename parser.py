@@ -70,6 +70,8 @@ class ParseResult:
     tokens: list
     tree: Node
     diagnostics: list = field(default_factory=list)
+    segs: list = field(default_factory=list)   # lexer segments (for the DFA trace)
+    lc: object = None                          # offset -> (line, col) helper
 
     def problems_as_dicts(self):
         return [asdict(d) for d in self.diagnostics]
@@ -938,7 +940,7 @@ def analyze(src):
                         "error", "lexical") for e in lex_errors]
     diags += parser.errors
     diags.sort(key=lambda d: (d.line, d.col))
-    return ParseResult(tokens, tree, diags)
+    return ParseResult(tokens, tree, diags, _segs, lc)
 
 
 def format_problems(diags):
