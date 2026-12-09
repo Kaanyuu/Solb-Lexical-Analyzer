@@ -1,6 +1,6 @@
-# Solb Lexical Analyzer
+# Solb Lexical & Syntax Analyzer
 
-A lexical analyzer (scanner) for **Solb**, a domain-specific language for secure
+A lexical and syntactical analayzer for **Solb**, a domain-specific language for secure
 peer-to-peer trading, built as an improved version of Solidity. It reads a Solb
 source file, splits it into tokens, reports lexical errors, and writes a symbol
 table together with a character-by-character DFA trace.
@@ -16,6 +16,10 @@ table together with a character-by-character DFA trace.
 python lexer.py program.solb
 python lexer.py program_error_handling.solb
 python lexer.py program_invalid.solb
+
+python parser.py program.solb
+python parser.py program_error_handling.solb
+python parser.py program_invalid.solb
 ```
 
 On Windows you can use `py` instead of `python`.
