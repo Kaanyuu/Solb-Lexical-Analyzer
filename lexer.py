@@ -21,48 +21,49 @@ from dataclasses import dataclass
 # --------------------------------------------------------------------------
 
 KEYWORDS = {}
+CATEGORY = {}
 
 
-def _add(token_type, words):
+def _add(category, prefix, words):
     for w in words.split():
-        KEYWORDS[w] = token_type
+        tok = f"{prefix}_{w}"
+        KEYWORDS[w] = tok
+        CATEGORY[tok] = category
 
 
-_add("DATA_TYPE",
-     "uint uint8 uint16 uint32 uint64 uint128 uint256 "
-     "int int8 int16 int32 int64 int128 int256 "
+_add("DATA_TYPE", "DT",
      "bool boolean address string str bytes asset enum struct deci "
      "mapping ledger roster")
 
-
-_add("KEYWORD",
+_add("KEYWORD", "KW",
      "contract constructor construct def define if else for while return "
      "import new event error emit require void copy revert indexed")
 
-_add("ACCESS_SPECIFIER",
+_add("ACCESS_SPECIFIER", "AS",
      "external internal private public")
 
-_add("MUTABILITY",
+_add("MUTABILITY", "MUT",
      "pure view payable")
 
-_add("DATA_LOCATION",
+_add("DATA_LOCATION", "LOC",
      "storage memory calldata")
 
-_add("TRADINGFUNC",
+_add("TRADINGFUNC", "TF",
      "offer accept order swap batch refund timeout cancel")
 
-_add("ASSET_BINDER", "erc20")
+_add("ASSET_BINDER", "AB",
+     "erc20")
 
-_add("CONTEXT_KEYWORD",
+_add("CONTEXT_KEYWORD", "CK",
      "partial buy gascontext bytecodecontext")
 
 # partial / buy are only keywords in their valid position (see tokenize()).
 CONTEXTUAL = {"partial", "buy"}
 
-_add("GLOBAL",
+_add("GLOBAL", "GL",
      "msg block sender value")
 
-_add("BOOL_LITERAL",
+_add("BOOL_LITERAL", "BL",
      "true false")
 
 # Longest match first: 3-char, then 2-char, then 1-char operators.
@@ -87,7 +88,7 @@ OPS1 = {
     "!": "LOGIC_NOT",
     "&": "BIT_AND", "|": "BIT_OR", "^": "BIT_XOR", "~": "BIT_NOT",
     "<": "REL_LESS", ">": "REL_GREATER",
-    ";": "DEL_SEMICOL", ",": "DEL_COMMA", ".": "DOT", ":": "COLON",
+    ";": "DEL_SEMICOL", ",": "DEL_COMMA", ".": "DEL_DOT", ":": "DEL_COLON",
     "(": "LPAREN", ")": "RPAREN",
     "{": "LBRACE", "}": "RBRACE",
     "[": "LBRACKET", "]": "RBRACKET"
