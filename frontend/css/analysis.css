@@ -180,6 +180,12 @@
     color: #991b1b;
 }
 
+.problem-hint {
+    margin: 0 0 8px;
+    font-size: 11px;
+    color: #94a3b8;
+}
+
 .jump {
     cursor: pointer;
 }

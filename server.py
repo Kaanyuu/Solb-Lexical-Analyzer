@@ -20,10 +20,13 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 from lexer import build_trace
-from parser import analyze, token_category
-
+from solb_parser import analyze, token_category
 ROOT = os.path.dirname(os.path.abspath(__file__))
 MAX_BODY = 2 * 1024 * 1024          # refuse sources bigger than 2 MB
+
+# True: the IDE reports only the first error in the program. Fix it and the
+# next one shows up on the next analysis. False: report every error at once.
+ONE_ERROR_AT_A_TIME = True
 
 
 def node_to_dict(node):
@@ -38,7 +41,7 @@ def node_to_dict(node):
 
 def analyze_source(src):
     """Run lexer + parser and return one JSON-ready dictionary."""
-    result = analyze(src)
+    result = analyze(src, first_error_only=ONE_ERROR_AT_A_TIME)
 
     tokens = [{"line": t.line, "col": t.col, "length": len(t.lexeme),
                "type": t.type, "category": token_category(t),
@@ -55,6 +58,7 @@ def analyze_source(src):
         "comments": comments,
         "trace": build_trace(src, result.segs, result.lc),
         "diagnostics": [asdict(d) for d in result.diagnostics],
+        "more_errors": result.hidden_errors > 0,
         "tree": node_to_dict(result.tree),
     }
 
