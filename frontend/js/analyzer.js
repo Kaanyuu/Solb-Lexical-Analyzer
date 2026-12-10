@@ -177,7 +177,7 @@ function showServerError(message) {
   syntaxPane.innerHTML = html;
 }
 
-function problemListHtml(title, problems) {
+function problemListHtml(title, problems, more) {
   if (problems.length === 0) {
     return `<div class="result-title ok-text">${esc(title)}: none</div>`;
   }
@@ -192,8 +192,13 @@ function problemListHtml(title, problems) {
     )
     .join("");
 
+  // The server reports one error at a time; tell the user more may follow.
+  const hint = more
+    ? '<div class="problem-hint">Fix this error to see the next one.</div>'
+    : "";
+
   return `<div class="result-title bad-text">${esc(title)} (${problems.length})</div>
-            <ul class="problem-list">${items}</ul>`;
+            <ul class="problem-list">${items}</ul>${hint}`;
 }
 
 function renderLexer(data) {
@@ -211,7 +216,7 @@ function renderLexer(data) {
     .join("");
 
   lexerPane.innerHTML = `
-        ${problemListHtml("Lexical errors", lexical)}
+        ${problemListHtml("Lexical errors", lexical, data.more_errors)}
         <div class="result-title">Symbol table (${data.tokens.length} tokens)</div>
         <table class="symbol-table">
             <thead><tr><th>Lexeme</th><th>Token</th></tr></thead>
@@ -260,7 +265,7 @@ function renderSyntax(data) {
   const syntax = data.diagnostics.filter((d) => d.source === "syntax");
 
   syntaxPane.innerHTML = `
-        ${problemListHtml("Syntax errors", syntax)}
+        ${problemListHtml("Syntax errors", syntax, data.more_errors)}
         <div class="result-title">
             Parse tree
             <button type="button" class="mini-button" data-action="expand">Expand all</button>
@@ -315,7 +320,9 @@ async function runAnalysis() {
     setStatus(
       count === 0
         ? "Analysis complete - no problems"
-        : `Analysis complete - ${count} problem${count === 1 ? "" : "s"}`,
+        : data.more_errors
+          ? "Analysis complete - showing the first error, fix it to see the next"
+          : `Analysis complete - ${count} problem${count === 1 ? "" : "s"}`,
     );
   } catch (error) {
     if (requestId !== requestCounter) return;

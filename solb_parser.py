@@ -50,6 +50,7 @@ class Node:
     def __str__(self):
         return self.label if self.text is None else f"{self.label}: {self.text}"
 
+
 def render_tree(node):
     # ASCII drawing of the tree (ASCII only so any terminal can print it).
     lines = [str(node)]
@@ -72,6 +73,7 @@ class ParseResult:
     # lexer segments (for the DFA trace)
     segs: list = field(default_factory=list)
     lc: object = None                          # offset -> (line, col) helper
+    hidden_errors: int = 0                     # errors held back by first_error_only
 
     def problems_as_dicts(self):
         return [asdict(d) for d in self.diagnostics]
@@ -80,9 +82,11 @@ class ParseResult:
 class ParseError(Exception):
     # Raised after a syntax error has been recorded; used for recovery.
 
-    def __init__(self, message):
+    def __init__(self, message, line=None, col=None):
         super().__init__(message)
         self.message = message
+        self.line = line       # where the error was reported; lets an Error
+        self.col = col         # node in the tree be ordered against the others
 
 
 # --------------------------------------------------------------------------
@@ -222,7 +226,7 @@ class Parser:
         if key not in self._seen and not suppressed:
             self._seen.add(key)
             self.errors.append(Diagnostic(line, col, length, full))
-        raise ParseError(full)
+        raise ParseError(full, line, col)
 
     def expect(self, lexeme, context=""):
         if self.at(lexeme):
@@ -283,7 +287,7 @@ class Parser:
             if self.cur.type != "EOF":
                 self.fail("expected end of file after the contract")
         except ParseError as e:
-            root.children.append(Node("Error", e.message))
+            root.children.append(Node("Error", e.message, tok=e))
         return root
 
     def parse_import(self):
@@ -303,7 +307,7 @@ class Parser:
             try:
                 node.children.append(self.parse_member())
             except ParseError as e:
-                node.children.append(Node("Error", e.message))
+                node.children.append(Node("Error", e.message, tok=e))
                 self.sync_member(before)
                 if self.i == before and not self.at("}"):
                     self.advance()
@@ -566,7 +570,7 @@ class Parser:
             try:
                 node.children.append(self.parse_statement())
             except ParseError as e:
-                node.children.append(Node("Error", e.message))
+                node.children.append(Node("Error", e.message, tok=e))
                 self.sync_statement(before)
                 if self.i == before and not self.at("}"):
                     self.advance()
@@ -994,8 +998,32 @@ class Parser:
 # Public entry point
 # --------------------------------------------------------------------------
 
-def analyze(src):
-    # Run the lexer and the parser. Returns a ParseResult.
+def _prune_errors(node, keep):
+    """Remove every Error node from the tree except the one at keep.
+
+    keep is the (line, col) of the syntax error being shown, or None when the
+    error being shown is a lexical one (lexical errors have no tree node). A
+    syntax error right next to a bad token is not reported on its own, but its
+    Error node is still in the tree, so it has to go too.
+    """
+    kept = []
+    for child in node.children:
+        if child.label == "Error" and (child.line, child.col) != keep:
+            continue
+        _prune_errors(child, keep)
+        kept.append(child)
+    node.children = kept
+
+
+def analyze(src, first_error_only=False):
+    """Run the lexer and the parser. Returns a ParseResult.
+
+    With first_error_only=True only the earliest problem in the source
+    (lexical and syntax errors compared by position) is reported, and the
+    Error nodes of all the others are removed from the tree. Fix it, analyze
+    again, and the next one appears. result.hidden_errors says how many were
+    held back.
+    """
     tokens, lex_errors, _segs, lc = tokenize(src)
     line, col = lc(len(src))
     parser = Parser(tokens, Token("EOF", "", line, col))
@@ -1005,7 +1033,17 @@ def analyze(src):
                         "error", "lexical") for e in lex_errors]
     diags += parser.errors
     diags.sort(key=lambda d: (d.line, d.col))
-    return ParseResult(tokens, tree, diags, _segs, lc)
+
+    hidden = 0
+    if first_error_only and len(diags) > 1:
+        hidden = len(diags) - 1
+        diags = diags[:1]
+    if first_error_only:
+        shown = diags[0] if diags else None
+        keep = (shown.line, shown.col) if shown and shown.source == "syntax" \
+            else None
+        _prune_errors(tree, keep)
+    return ParseResult(tokens, tree, diags, _segs, lc, hidden)
 
 
 def format_problems(diags):
