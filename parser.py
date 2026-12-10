@@ -69,7 +69,8 @@ class ParseResult:
     tokens: list
     tree: Node
     diagnostics: list = field(default_factory=list)
-    segs: list = field(default_factory=list)   # lexer segments (for the DFA trace)
+    # lexer segments (for the DFA trace)
+    segs: list = field(default_factory=list)
     lc: object = None                          # offset -> (line, col) helper
 
     def problems_as_dicts(self):
@@ -104,7 +105,7 @@ PREFIX_OPS = {"ARITH_SUB", "LOGIC_NOT", "BIT_NOT", "UNARY_INC", "UNARY_DEC"}
 ASSIGN_OPS = {"ASSIGN_OP", "ASSIGN_ADD", "ASSIGN_SUB", "ASSIGN_MUL",
               "ASSIGN_DIV", "ASSIGN_MOD", "ASSIGN_AND", "ASSIGN_OR",
               "ASSIGN_XOR", "ASSIGN_SHL", "ASSIGN_SHR"}
-LITERALS = {"INTEGER": "Integer", "DECIMAL_LITERAL": "Decimal",
+LITERALS = {"INTEGER": "Integer", "DECIMAL": "Decimal",
             "ASSET_LITERAL": "AssetLiteral", "HEX_LITERAL": "HexLiteral",
             "STRING_LITERAL": "String", "BOOL_LITERAL": "Bool"}
 MEMBER_STARTS = {"struct", "enum", "event", "error", "construct",
@@ -137,7 +138,7 @@ KEYWORD_GROUPS = {
 KEYWORD_CATEGORY = {w: cat for cat, words in KEYWORD_GROUPS.items()
                     for w in words.split()}
 POSITIONAL = {"partial", "buy"}     # the lexer decides if these are keywords
-LITERAL_TYPES = {"INVALID", "EOF", "INTEGER", "DECIMAL_LITERAL", "ASSET_LITERAL",
+LITERAL_TYPES = {"INVALID", "EOF", "INTEGER", "DECIMAL", "ASSET_LITERAL",
                  "HEX_LITERAL", "STRING_LITERAL", "DURATION"}
 
 
@@ -205,7 +206,7 @@ class Parser:
 
     def is_kw(self, tok, lexeme):
         return tok.lexeme == lexeme and tok.type not in ("IDENTIFIER",
-                                                          "STRING_LITERAL")
+                                                         "STRING_LITERAL")
 
     # ---- errors ----------------------------------------------------------
     def fail(self, message):
@@ -287,7 +288,8 @@ class Parser:
 
     def parse_import(self):
         t = self.advance()
-        path = self.expect_type("STRING_LITERAL", "a string path after 'import'")
+        path = self.expect_type(
+            "STRING_LITERAL", "a string path after 'import'")
         self.expect(";", "after import")
         return Node("ImportDecl", path.lexeme, tok=t)
 
@@ -345,7 +347,8 @@ class Parser:
         t = self.advance()                       # asset
         name = self.expect_type("IDENTIFIER", "an asset symbol")
         self.expect("=", "after the asset symbol")
-        self.expect_type("ASSET_BINDER", "'erc20' (asset X = erc20(address, decimals);)")
+        self.expect_type(
+            "ASSET_BINDER", "'erc20' (asset X = erc20(address, decimals);)")
         self.expect("(", "after 'erc20'")
         addr = self.expect_type("HEX_LITERAL", "a hex token address")
         self.expect(",", "after the token address")
@@ -397,7 +400,8 @@ class Parser:
                     self.advance()
                 pname = self.expect_type("IDENTIFIER", "a parameter name")
                 node.children.append(Node(
-                    "EventParam", pname.lexeme + (" (indexed)" if indexed else ""),
+                    "EventParam", pname.lexeme +
+                    (" (indexed)" if indexed else ""),
                     [ptype]))
                 if not self.at(","):
                     break
@@ -415,7 +419,8 @@ class Parser:
             while True:
                 if self.cur.lexeme in ("gascontext", "bytecodecontext") \
                         and self.cur.type == "CONTEXT_KEYWORD":
-                    node.children.append(Node("Context", self.advance().lexeme))
+                    node.children.append(
+                        Node("Context", self.advance().lexeme))
                 else:
                     node.children.append(self.parse_param())
                 if not self.at(","):
@@ -481,7 +486,8 @@ class Parser:
             vtype, Node("Visibility", vis.lexeme)])
         if self.at("="):
             self.advance()
-            node.children.append(Node("Initializer", children=[self.parse_expression()]))
+            node.children.append(
+                Node("Initializer", children=[self.parse_expression()]))
         self.expect(";", "after the variable declaration")
         return node
 
@@ -668,7 +674,7 @@ class Parser:
                 self.fail("the left side of an assignment must be a variable, "
                           "index or member")
             op = self.advance()
-            if self.is_kw(self.cur, "copy"):
+            if op.type == "ASSIGN_OP" and self.is_kw(self.cur, "copy"):
                 c = self.advance()
                 rhs = Node("Copy", tok=c, children=[self.parse_expression()])
             else:
@@ -712,7 +718,8 @@ class Parser:
             self.advance()
         self.expect(")")
         self.expect("=", "after the tuple")
-        node.children.append(Node("Initializer", children=[self.parse_expression()]))
+        node.children.append(
+            Node("Initializer", children=[self.parse_expression()]))
         self.expect(";", "after the declaration")
         return node
 
@@ -765,7 +772,8 @@ class Parser:
         if not self.at(")"):
             upd.children = [self.parse_assign_expr()]
         self.expect(")", "after the for header")
-        node.children = [init, cond, upd, Node("Body", children=[self.parse_body()])]
+        node.children = [init, cond, upd, Node(
+            "Body", children=[self.parse_body()])]
         return node
 
     # ---- trading statements ------------------------------------------------
@@ -805,11 +813,13 @@ class Parser:
         for label in ("Buyer", "Seller"):
             kids.append(Node(label, children=[self.parse_expression()]))
             self.expect(",", f"after the {label.lower()}")
-        kids.append(Node("GiveAsset", self.expect_type("IDENTIFIER", "an asset symbol").lexeme))
+        kids.append(Node("GiveAsset", self.expect_type(
+            "IDENTIFIER", "an asset symbol").lexeme))
         self.expect(",", "after the asset")
         kids.append(Node("GiveAmount", children=[self.parse_expression()]))
         self.expect(",", "after the amount")
-        kids.append(Node("TakeAsset", self.expect_type("IDENTIFIER", "an asset symbol").lexeme))
+        kids.append(Node("TakeAsset", self.expect_type(
+            "IDENTIFIER", "an asset symbol").lexeme))
         self.expect(",", "and an amount (offer/swap need: buyer, seller, "
                          "asset, amount, asset, amount)")
         kids.append(Node("TakeAmount", children=[self.parse_expression()]))
@@ -824,7 +834,8 @@ class Parser:
             self.fail("expected 'timeout(...)'")
         self.advance()
         self.expect("(", "after 'timeout'")
-        d = self.expect_type("DURATION", "a duration such as 30s, 5m, 1h or 7d")
+        d = self.expect_type(
+            "DURATION", "a duration such as 30s, 5m, 1h or 7d")
         self.expect(")")
         return Node("Timeout", d.lexeme, tok=t)
 
@@ -838,7 +849,8 @@ class Parser:
         self.expect("{", "to open the order")
         self.expect_word("amount")
         self.expect(":", "after 'amount'")
-        node.children.append(Node("Amount", children=[self.parse_expression()]))
+        node.children.append(
+            Node("Amount", children=[self.parse_expression()]))
         self.expect(";", "after the amount")
         self.expect_word("price")
         self.expect(":", "after 'price'")
@@ -847,7 +859,8 @@ class Parser:
         if self.cur.type == "IDENTIFIER" and self.cur.lexeme == "expiry":
             self.advance()
             self.expect(":", "after 'expiry'")
-            node.children.append(Node("Expiry", children=[self.parse_timeout()]))
+            node.children.append(
+                Node("Expiry", children=[self.parse_timeout()]))
             self.expect(";", "after the expiry")
         self.expect("}", "to close the order")
         return node
@@ -861,9 +874,11 @@ class Parser:
             node.label = "AcceptRefund"
             if self.at(","):
                 self.advance()
-                node.text = self.expect_type("IDENTIFIER", "an asset symbol").lexeme
+                node.text = self.expect_type(
+                    "IDENTIFIER", "an asset symbol").lexeme
         else:
-            node.children.append(Node("Id", children=[self.parse_expression()]))
+            node.children.append(
+                Node("Id", children=[self.parse_expression()]))
             if self.at(","):
                 self.advance()
                 if not (self.cur.type == "CONTEXT_KEYWORD"
@@ -875,7 +890,8 @@ class Parser:
                 node.children.append(Node("Asset", self.expect_type(
                     "IDENTIFIER", "an asset symbol").lexeme))
                 self.expect(",", "after the asset")
-                node.children.append(Node("Amount", children=[self.parse_expression()]))
+                node.children.append(
+                    Node("Amount", children=[self.parse_expression()]))
         self.expect(")", "to close accept")
         self.expect(";", "after accept")
         return node
@@ -919,11 +935,13 @@ class Parser:
                 e = Node("Index", tok=t, children=[e, idx])
             elif self.at("."):
                 self.advance()
-                name = self.expect_type("IDENTIFIER", "a member name after '.'")
+                name = self.expect_type(
+                    "IDENTIFIER", "a member name after '.'")
                 e = Node("Member", name.lexeme, [e], name)
             elif self.at("("):
                 t = self.advance()
-                e = Node("Call", tok=t, children=[e, self.parse_args_until_paren()])
+                e = Node("Call", tok=t, children=[
+                         e, self.parse_args_until_paren()])
             else:
                 return e
 
@@ -955,7 +973,8 @@ class Parser:
                 self.fail("expected 'sender' or 'value' after 'msg.'")
             if t.lexeme == "block":
                 self.expect(".", "after 'block'")
-                name = self.expect_type("IDENTIFIER", "a block member such as timestamp")
+                name = self.expect_type(
+                    "IDENTIFIER", "a block member such as timestamp")
                 return Node("ContextRef", f"block.{name.lexeme}", tok=t)
             return Node("ContextRef", t.lexeme, tok=t)
         if t.type == "LPAREN":
@@ -963,6 +982,11 @@ class Parser:
             e = self.parse_expression()
             self.expect(")", "to close the parenthesis")
             return Node("Group", tok=t, children=[e])
+        if self.is_kw(t, "new"):
+            self.advance()
+            ty = self.parse_type()
+            self.expect("(", "after the type in 'new'")
+            return Node("NewExpr", tok=t, children=[ty, self.parse_args_until_paren()])
         self.fail("expected an expression")
 
 

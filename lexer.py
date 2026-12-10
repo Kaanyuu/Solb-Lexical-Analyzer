@@ -341,7 +341,7 @@ def tokenize(src):
                                 "by letters (durations must be whole numbers, "
                                 "e.g. 30s)", "number")
                 else:
-                    emit("DECIMAL_LITERAL", i, j, "number")
+                    emit("DECIMAL", i, j, "number")
                 i = j
             elif j < n and is_word_char(src[j]):
                 j = word_end(i)
